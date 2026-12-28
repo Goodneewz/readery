@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, ChevronLeft, ChevronRight, Feather, Pencil, Plus, Quote, Search, Sparkles, X } from "lucide-react";
+import { Bookmark, BookOpen, Check, ChevronLeft, ChevronRight, Feather, Pencil, Plus, Quote, Search, X } from "lucide-react";
 import type { User } from "@supabase/supabase-js";
 import type { Book, Status } from "./types";
 import { MONTHS, today, uid, useBooks, useGoals } from "./store";
