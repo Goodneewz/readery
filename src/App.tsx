@@ -25,7 +25,7 @@ import {
 } from "./lib/supabase";
 import { cn } from "./utils/cn";
 
-type Tab = "year" | "want" | "all";
+type Tab = "year" | "want" | "suggested" | "all";
 type Page = "refuge" | "authors" | "quotes";
 const FOLLOW_KEY = "readery.following.v1";
 
@@ -117,7 +117,6 @@ export default function App() {
   }, []);
 
   const goal = goals[year] ?? 12;
-  const hasSamples = books.some((b) => b.sample);
 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
@@ -134,7 +133,8 @@ export default function App() {
   const finished = useMemo(() => books.filter((b) => b.status === "finished" && b.finishedAt).sort((a, b) => a.finishedAt!.localeCompare(b.finishedAt!) || a.addedAt - b.addedAt), [books]);
   const yearBooks = useMemo(() => finished.filter((b) => b.finishedAt!.startsWith(String(year))), [finished, year]);
   const reading = books.filter((b) => b.status === "reading");
-  const want = books.filter((b) => b.status === "want").sort((a, b) => b.addedAt - a.addedAt);
+  const want = books.filter((b) => b.status === "want" && !b.sample).sort((a, b) => b.addedAt - a.addedAt);
+  const suggested = books.filter((b) => b.sample).sort((a, b) => b.addedAt - a.addedAt);
 
   const years = useMemo(() => {
     const s = new Set(finished.map((b) => Number(b.finishedAt!.slice(0, 4))));
@@ -293,10 +293,15 @@ export default function App() {
         <header className="flex items-center justify-between gap-4 py-6">
           <button
             onClick={() => { setPage("refuge"); setSelectedAuthorId(null); }}
-            className="flex items-baseline gap-2.5 text-left"
+            className="flex items-center gap-3 text-left"
           >
-            <span className="font-serif text-[28px] font-semibold tracking-tight">Readery<span className="text-accent">.</span></span>
-            <span className="hidden text-sm text-ink-soft lg:inline">a peaceful refuge for your book collection</span>
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/20 bg-accent-soft/60 text-accent">
+              <Bookmark size={18} strokeWidth={1.8} />
+            </div>
+            <div className="leading-tight">
+              <div className="font-serif text-[26px] font-semibold leading-none tracking-tight">Readery<span className="text-accent">.</span></div>
+              <div className="mt-1 hidden text-[11px] text-ink-soft sm:block">A peaceful refuge for your book collection.</div>
+            </div>
           </button>
 
           <nav className="hidden items-center gap-1 rounded-full bg-paper-2 p-1 text-sm md:flex">
@@ -383,14 +388,6 @@ export default function App() {
         )}
 
         {page === "refuge" && (<>
-
-        {hasSamples && (
-          <div className="rise mb-6 flex flex-col items-start gap-3 rounded-xl border border-accent/20 bg-accent-soft/50 px-4 py-3 text-sm sm:flex-row sm:items-center">
-            <Sparkles size={16} className="shrink-0 text-accent" />
-            <p className="flex-1 text-ink/80">Your reading count starts at zero. We placed a few <strong className="font-semibold">suggested reads</strong> in your <strong className="font-semibold">Want to read</strong> tab — clear them anytime.</p>
-            <button onClick={clearSamples} className="shrink-0 rounded-full bg-ink px-3.5 py-1.5 text-xs font-medium text-paper hover:bg-ink/85">Clear suggestions</button>
-          </div>
-        )}
 
         {/* Hero */}
         <section className="rise grid gap-8 border-b border-line pb-10 pt-4 md:grid-cols-[1fr_auto] md:items-end">
@@ -506,8 +503,13 @@ export default function App() {
 
         {/* Tabs */}
         <div className="sticky top-0 z-20 -mx-5 flex flex-wrap items-center gap-3 bg-paper/90 px-5 py-4 backdrop-blur sm:-mx-8 sm:px-8">
-          <div className="flex gap-1 rounded-full bg-paper-2 p-1 text-sm">
-            {([["year", `Read in ${year}`], ["want", `Want to read${want.length ? ` · ${want.length}` : ""}`], ["all", "All years"]] as [Tab, string][]).map(([t, l]) => (
+          <div className="flex flex-wrap gap-1 rounded-full bg-paper-2 p-1 text-sm">
+            {([
+              ["year", `Read in ${year}`],
+              ["want", `Want to read${want.length ? ` · ${want.length}` : ""}`],
+              ...(suggested.length > 0 ? [["suggested", `Suggested reads · ${suggested.length}`]] : []),
+              ["all", "All years"],
+            ] as [Tab, string][]).map(([t, l]) => (
               <button key={t} onClick={() => setTab(t)} className={cn("rounded-full px-3.5 py-1.5 transition", tab === t ? "bg-white font-medium shadow-sm" : "text-ink-soft hover:text-ink")}>{l}</button>
             ))}
           </div>
@@ -576,6 +578,45 @@ export default function App() {
               <button onClick={() => setModal({ status: "want" })} className="flex aspect-[2/3] flex-col items-center justify-center gap-2 rounded border-2 border-dashed border-line text-sm text-ink-soft transition hover:border-ink/30 hover:text-ink">
                 <Plus size={20} /> Add
               </button>
+            </div>
+          )
+        )}
+
+        {tab === "suggested" && (
+          suggested.filter(match).length === 0 ? (
+            <Empty title="No suggested reads left" body="You've cleared or added all suggestions. Your shelf is entirely yours." action={() => setModal({ status: "want" })} actionLabel="Add a book" />
+          ) : (
+            <div className="space-y-6 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-ink-soft">A few hand-picked reads to explore. None of these count toward your reading goal unless you start or finish them.</p>
+                <button onClick={() => { clearSamples(); setTab("year"); }} className="shrink-0 rounded-full border border-line bg-white/70 px-3.5 py-1.5 text-xs font-medium text-ink-soft transition hover:bg-white hover:text-ink">Clear suggestions</button>
+              </div>
+              <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:grid-cols-3 md:grid-cols-5">
+                {suggested.filter(match).map((b) => (
+                  <div key={b.id} className="rise group">
+                    <button onClick={() => setModal({ book: b })} className="block w-full"><Cover src={b.cover} title={b.title} author={b.author} className="aspect-[2/3] w-full text-sm transition group-hover:-translate-y-1" /></button>
+                    <div className="mt-3 font-serif leading-tight line-clamp-2">{b.title}</div>
+                    <div className="truncate text-sm text-ink-soft">{b.author}</div>
+                    <div className="mt-2 flex flex-col items-start gap-1">
+                      <button onClick={() => startReading(b)} className="text-xs font-medium text-accent hover:underline">Start reading →</button>
+                      <button
+                        onClick={() => {
+                          const updated = { ...b, status: "want" as Status, sample: false };
+                          setBooks((p) => p.map((x) => (x.id === b.id ? updated : x)));
+                          if (user) {
+                            setSyncStatus("syncing");
+                            pushBook(user.id, updated).then(() => { setLastSynced(new Date()); setSyncStatus("synced"); }).catch(() => setSyncStatus("error"));
+                          }
+                          setToast(`Moved “${b.title}” to Want to read`);
+                        }}
+                        className="text-xs text-ink-soft hover:text-ink hover:underline"
+                      >
+                        + Save to Want to read
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           )
         )}
