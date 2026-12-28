@@ -1,0 +1,19 @@
+{
+  "name": "Readery — A peaceful refuge for your book collection",
+  "short_name": "Readery",
+  "description": "A calm, clutter-free reading tracker with cloud sync, authors, and favourite quotes.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f7f2e9",
+  "theme_color": "#f7f2e9",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
